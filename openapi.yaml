@@ -1,0 +1,2089 @@
+openapi: 3.0.3
+info:
+  title: 家庭协作管理系统 API
+  description: |
+    家庭协作管理系统后端API文档
+    
+    ## 功能模块
+    - 家庭成员管理
+    - 购置物品管理（支持图标标记）
+    - 待办事项管理
+    - 评论管理
+    - 购买记录管理
+    - 数据统计
+    - 通知管理
+    - 设备管理
+    - 通知设置
+    - 用户偏好设置
+    
+    ## 图标标记系统
+    购置物品支持15个预定义图标标记：
+    衣物、哺乳、清洁、卫生、睡眠、喂养、玩具、安全、出行、健康、护肤、节庆、家庭、自然、其他
+    
+  version: 2.0.0
+  contact:
+    name: 后端开发团队
+    url: http://yaorich.xyz/family/
+
+servers:
+  - url: http://yaorich.xyz/family
+    description: 生产环境
+  - url: http://localhost:8079
+    description: 本地开发环境
+
+tags:
+  - name: 家庭成员管理
+    description: 家庭成员相关接口
+  - name: 购置物品管理
+    description: 购置物品相关接口（支持图标标记）
+  - name: 待办事项管理
+    description: 待办事项相关接口
+  - name: 评论管理
+    description: 评论相关接口
+  - name: 购买记录管理
+    description: 购买记录相关接口
+  - name: 数据统计
+    description: 数据统计相关接口
+  - name: 通知管理
+    description: 通知相关接口
+  - name: 设备管理
+    description: 设备管理相关接口
+  - name: 通知设置
+    description: 通知设置相关接口
+  - name: 用户偏好设置
+    description: 用户偏好设置相关接口
+
+paths:
+  # ==================== 家庭成员管理 ====================
+  /family-members/login:
+    post:
+      tags:
+        - 家庭成员管理
+      summary: PIN码登录
+      description: 通过PIN码登录系统
+      operationId: loginByPinCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - pinCode
+              properties:
+                pinCode:
+                  type: string
+                  description: PIN码
+                  example: "1234"
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultFamilyMember'
+
+  /family-members/{id}:
+    get:
+      tags:
+        - 家庭成员管理
+      summary: 获取成员信息
+      description: 根据ID获取家庭成员详细信息
+      operationId: getFamilyMemberById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultFamilyMember'
+
+  # ==================== 购置物品管理 ====================
+  /purchase-items:
+    get:
+      tags:
+        - 购置物品管理
+      summary: 获取所有购置物品
+      description: 获取所有购置物品列表（不分页，包含评论）
+      operationId: getAllPurchaseItems
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseItemVOList'
+    
+    post:
+      tags:
+        - 购置物品管理
+      summary: 创建购置物品
+      description: 创建新的购置物品（支持图标标记）
+      operationId: createPurchaseItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseItemRequest'
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseItem'
+
+  /purchase-items/page:
+    get:
+      tags:
+        - 购置物品管理
+      summary: 分页获取购置物品
+      description: 分页获取所有购置物品列表（包含评论）
+      operationId: getPurchaseItemsPage
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: 页码（从1开始）
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: 每页数量
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPagePurchaseItemVO'
+
+  /purchase-items/search:
+    get:
+      tags:
+        - 购置物品管理
+      summary: 搜索购置物品
+      description: 根据关键词、分类、优先级搜索购置物品
+      operationId: searchPurchaseItems
+      parameters:
+        - name: keyword
+          in: query
+          schema:
+            type: string
+          description: 关键词（搜索物品名称和购买理由）
+          example: "奶粉"
+        - name: category
+          in: query
+          schema:
+            type: string
+          description: 分类
+          example: "食品"
+        - name: priority
+          in: query
+          schema:
+            type: integer
+          description: 最低优先级
+          example: 5
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseItemVOList'
+
+  /purchase-items/{id}:
+    get:
+      tags:
+        - 购置物品管理
+      summary: 获取单个购置物品
+      description: 根据ID获取购置物品详情
+      operationId: getPurchaseItemById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 物品ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseItemVO'
+
+    put:
+      tags:
+        - 购置物品管理
+      summary: 更新购置物品
+      description: 更新购置物品信息（可更新图标标记）
+      operationId: updatePurchaseItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 物品ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseItemRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseItem'
+
+    delete:
+      tags:
+        - 购置物品管理
+      summary: 删除购置物品
+      description: 删除购置物品（逻辑删除）
+      operationId: deletePurchaseItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 物品ID
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /purchase-items/batch:
+    delete:
+      tags:
+        - 购置物品管理
+      summary: 批量删除购置物品
+      description: 批量删除多个购置物品（逻辑删除）
+      operationId: batchDeletePurchaseItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+              example: [1, 2, 3]
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /purchase-items/mark-purchase:
+    post:
+      tags:
+        - 购置物品管理
+      summary: 标记购买
+      description: 标记物品已购买并记录购买数量
+      operationId: markPurchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkPurchaseRequest'
+      responses:
+        '200':
+          description: 标记成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  # ==================== 待办事项管理 ====================
+  /todo-items:
+    get:
+      tags:
+        - 待办事项管理
+      summary: 获取所有待办事项
+      description: 获取所有待办事项列表（不分页，包含评论）
+      operationId: getAllTodoItems
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItemVOList'
+
+    post:
+      tags:
+        - 待办事项管理
+      summary: 创建待办事项
+      description: 创建新的待办事项
+      operationId: createTodoItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoItemRequest'
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItem'
+
+  /todo-items/page:
+    get:
+      tags:
+        - 待办事项管理
+      summary: 分页获取待办事项
+      description: 分页获取所有待办事项列表（包含评论）
+      operationId: getTodoItemsPage
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: 页码（从1开始）
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: 每页数量
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPageTodoItemVO'
+
+  /todo-items/search:
+    get:
+      tags:
+        - 待办事项管理
+      summary: 搜索待办事项
+      description: 根据关键词、优先级搜索待办事项
+      operationId: searchTodoItems
+      parameters:
+        - name: keyword
+          in: query
+          schema:
+            type: string
+          description: 关键词（搜索标题和描述）
+        - name: priority
+          in: query
+          schema:
+            type: integer
+          description: 最低优先级
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItemVOList'
+
+  /todo-items/overdue:
+    get:
+      tags:
+        - 待办事项管理
+      summary: 获取逾期待办
+      description: 获取所有逾期且未完成的待办事项
+      operationId: getOverdueTodoItems
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItemVOList'
+
+  /todo-items/my-tasks/{memberId}:
+    get:
+      tags:
+        - 待办事项管理
+      summary: 获取我的待办
+      description: 获取某成员负责的所有待办事项
+      operationId: getMyTasks
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItemVOList'
+
+  /todo-items/{id}:
+    get:
+      tags:
+        - 待办事项管理
+      summary: 获取单个待办事项
+      description: 根据ID获取待办事项详情
+      operationId: getTodoItemById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 待办事项ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItemVO'
+
+    put:
+      tags:
+        - 待办事项管理
+      summary: 更新待办事项
+      description: 更新待办事项信息
+      operationId: updateTodoItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 待办事项ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoItemRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoItem'
+
+    delete:
+      tags:
+        - 待办事项管理
+      summary: 删除待办事项
+      description: 删除待办事项（逻辑删除）
+      operationId: deleteTodoItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 待办事项ID
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /todo-items/batch:
+    delete:
+      tags:
+        - 待办事项管理
+      summary: 批量删除待办事项
+      description: 批量删除多个待办事项（逻辑删除）
+      operationId: batchDeleteTodoItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+              example: [1, 2, 3]
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /todo-items/batch-complete:
+    put:
+      tags:
+        - 待办事项管理
+      summary: 批量完成待办事项
+      description: 批量将多个待办事项标记为已完成
+      operationId: batchCompleteTodoItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+              example: [1, 2, 3]
+      responses:
+        '200':
+          description: 完成成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /todo-items/{id}/status/{status}:
+    put:
+      tags:
+        - 待办事项管理
+      summary: 更新待办状态
+      description: 更新待办事项的状态（0-待办，1-进行中，2-已完成）
+      operationId: updateTodoStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 待办事项ID
+        - name: status
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: 状态（0-待办，1-进行中，2-已完成）
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /todo-items/{id}/assignee/{assigneeId}:
+    put:
+      tags:
+        - 待办事项管理
+      summary: 重新分配负责人
+      description: 重新分配待办事项的负责人
+      operationId: reassignAssignee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 待办事项ID
+        - name: assigneeId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 新负责人ID
+      responses:
+        '200':
+          description: 分配成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  # ==================== 评论管理 ====================
+  /comments:
+    post:
+      tags:
+        - 评论管理
+      summary: 创建评论
+      description: 创建新的评论
+      operationId: createComment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+      responses:
+        '200':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultComment'
+
+  /comments/{id}:
+    delete:
+      tags:
+        - 评论管理
+      summary: 删除评论
+      description: 删除评论（逻辑删除）
+      operationId: deleteComment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 评论ID
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  # ==================== 购买记录管理 ====================
+  /purchase-records:
+    get:
+      tags:
+        - 购买记录管理
+      summary: 获取所有购买记录
+      description: 获取所有购买记录列表
+      operationId: getAllPurchaseRecords
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseRecordVOList'
+
+  /purchase-records/item/{itemId}:
+    get:
+      tags:
+        - 购买记录管理
+      summary: 根据物品ID获取购买记录
+      description: 获取某个物品的所有购买记录
+      operationId: getPurchaseRecordsByItemId
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 物品ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseRecordVOList'
+
+  /purchase-records/member/{memberId}:
+    get:
+      tags:
+        - 购买记录管理
+      summary: 根据成员ID获取购买记录
+      description: 获取某个成员的所有购买记录
+      operationId: getPurchaseRecordsByMemberId
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseRecordVOList'
+
+  # ==================== 数据统计 ====================
+  /statistics/purchase:
+    get:
+      tags:
+        - 数据统计
+      summary: 获取购置物品统计
+      description: 获取购置物品的各项统计数据
+      operationId: getPurchaseStatistics
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultPurchaseStatisticsVO'
+
+  /statistics/todo:
+    get:
+      tags:
+        - 数据统计
+      summary: 获取待办事项统计
+      description: 获取待办事项的各项统计数据
+      operationId: getTodoStatistics
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultTodoStatisticsVO'
+
+  /statistics/member-contributions:
+    get:
+      tags:
+        - 数据统计
+      summary: 获取所有成员贡献度
+      description: 获取所有成员的贡献度统计数据
+      operationId: getMemberContributions
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultMemberContributionVOList'
+
+  /statistics/member-contribution/{memberId}:
+    get:
+      tags:
+        - 数据统计
+      summary: 获取单个成员贡献度
+      description: 获取指定成员的贡献度统计数据
+      operationId: getMemberContribution
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultMemberContributionVO'
+
+  # ==================== 通知管理 ====================
+  /notifications/my/{memberId}:
+    get:
+      tags:
+        - 通知管理
+      summary: 获取我的通知列表
+      description: 获取某成员的所有通知
+      operationId: getMyNotifications
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultNotificationList'
+
+  /notifications/unread-count/{memberId}:
+    get:
+      tags:
+        - 通知管理
+      summary: 获取未读通知数量
+      description: 获取某成员的未读通知数量
+      operationId: getUnreadCount
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultLong'
+
+  /notifications/{id}/read:
+    put:
+      tags:
+        - 通知管理
+      summary: 标记通知已读
+      description: 标记单个通知为已读
+      operationId: markAsRead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 通知ID
+      responses:
+        '200':
+          description: 标记成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /notifications/batch-read:
+    put:
+      tags:
+        - 通知管理
+      summary: 批量标记已读
+      description: 批量标记多个通知为已读
+      operationId: batchMarkAsRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+                format: int64
+              example: [1, 2, 3]
+      responses:
+        '200':
+          description: 标记成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /notifications/{id}:
+    delete:
+      tags:
+        - 通知管理
+      summary: 删除通知
+      description: 删除通知（逻辑删除）
+      operationId: deleteNotification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 通知ID
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  # ==================== 设备管理 ====================
+  /devices/register:
+    post:
+      tags:
+        - 设备管理
+      summary: 注册设备
+      description: 注册用户设备用于推送
+      operationId: registerDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRegisterRequest'
+      responses:
+        '200':
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultUserDevice'
+
+  /devices/{id}/token:
+    put:
+      tags:
+        - 设备管理
+      summary: 更新设备Token
+      description: 更新设备的推送Token
+      operationId: updateDeviceToken
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 设备ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - pushToken
+              properties:
+                pushToken:
+                  type: string
+                  description: 新的推送Token
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  /devices/{id}:
+    delete:
+      tags:
+        - 设备管理
+      summary: 注销设备
+      description: 注销设备（逻辑删除）
+      operationId: unregisterDevice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 设备ID
+      responses:
+        '200':
+          description: 注销成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultVoid'
+
+  # ==================== 通知设置 ====================
+  /notification-settings/{memberId}:
+    get:
+      tags:
+        - 通知设置
+      summary: 获取通知设置
+      description: 获取某成员的通知设置
+      operationId: getNotificationSettings
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultNotificationSetting'
+
+    put:
+      tags:
+        - 通知设置
+      summary: 更新通知设置
+      description: 更新某成员的通知设置
+      operationId: updateNotificationSettings
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationSettingRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultNotificationSetting'
+
+  # ==================== 用户偏好设置 ====================
+  /user-preferences/{memberId}:
+    get:
+      tags:
+        - 用户偏好设置
+      summary: 获取用户偏好
+      description: 获取某成员的用户偏好设置
+      operationId: getUserPreferences
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultUserPreference'
+
+    put:
+      tags:
+        - 用户偏好设置
+      summary: 更新用户偏好
+      description: 更新某成员的用户偏好设置
+      operationId: updateUserPreferences
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 成员ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferenceRequest'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultUserPreference'
+
+# ==================== 数据模型定义 ====================
+components:
+  schemas:
+    # 统一响应格式
+    ResultVoid:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "success"
+        data:
+          type: object
+          nullable: true
+
+    ResultLong:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "success"
+        data:
+          type: integer
+          format: int64
+
+    ResultFamilyMember:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/FamilyMember'
+
+    ResultPurchaseItem:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PurchaseItem'
+
+    ResultPurchaseItemVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PurchaseItemVO'
+
+    ResultPurchaseItemVOList:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseItemVO'
+
+    ResultPagePurchaseItemVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PagePurchaseItemVO'
+
+    ResultTodoItem:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TodoItem'
+
+    ResultTodoItemVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TodoItemVO'
+
+    ResultTodoItemVOList:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodoItemVO'
+
+    ResultPageTodoItemVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageTodoItemVO'
+
+    ResultComment:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/Comment'
+
+    ResultPurchaseRecordVOList:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseRecordVO'
+
+    ResultPurchaseStatisticsVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PurchaseStatisticsVO'
+
+    ResultTodoStatisticsVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TodoStatisticsVO'
+
+    ResultMemberContributionVO:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MemberContributionVO'
+
+    ResultMemberContributionVOList:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberContributionVO'
+
+    ResultNotificationList:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+
+    ResultUserDevice:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/UserDevice'
+
+    ResultNotificationSetting:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/NotificationSetting'
+
+    ResultUserPreference:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/UserPreference'
+
+    # 实体模型
+    FamilyMember:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        pinCode:
+          type: string
+        roleName:
+          type: string
+        nickname:
+          type: string
+        avatarUrl:
+          type: string
+        createdTime:
+          type: string
+          format: date-time
+        updatedTime:
+          type: string
+          format: date-time
+
+    PurchaseItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        itemName:
+          type: string
+        category:
+          type: string
+          description: 物品分类（自定义文本）
+        iconTag:
+          type: string
+          description: 图标标记（衣物/哺乳/清洁/卫生/睡眠/喂养/玩具/安全/出行/健康/护肤/节庆/家庭/自然/其他）
+          enum:
+            - 衣物
+            - 哺乳
+            - 清洁
+            - 卫生
+            - 睡眠
+            - 喂养
+            - 玩具
+            - 安全
+            - 出行
+            - 健康
+            - 护肤
+            - 节庆
+            - 家庭
+            - 自然
+            - 其他
+        purchaseReason:
+          type: string
+        status:
+          type: integer
+          description: 0-未购买，1-已购买，2-需持续购买
+        isContinuous:
+          type: integer
+          description: 0-否，1-是
+        totalQuantity:
+          type: integer
+        priority:
+          type: integer
+        creatorId:
+          type: integer
+          format: int64
+        createdTime:
+          type: string
+          format: date-time
+        updatedTime:
+          type: string
+          format: date-time
+
+    PurchaseItemVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        itemName:
+          type: string
+          example: "婴儿奶粉"
+        category:
+          type: string
+          description: 物品分类（自定义文本）
+          example: "食品"
+        iconTag:
+          type: string
+          description: 图标标记（用于前端显示SVG图标）
+          example: "喂养"
+          enum:
+            - 衣物
+            - 哺乳
+            - 清洁
+            - 卫生
+            - 睡眠
+            - 喂养
+            - 玩具
+            - 安全
+            - 出行
+            - 健康
+            - 护肤
+            - 节庆
+            - 家庭
+            - 自然
+            - 其他
+        purchaseReason:
+          type: string
+          example: "宝宝每天需要喝奶粉"
+        status:
+          type: integer
+          example: 0
+        statusDesc:
+          type: string
+          example: "未购买"
+        isContinuous:
+          type: integer
+          example: 1
+        totalQuantity:
+          type: integer
+          example: 0
+        priority:
+          type: integer
+          example: 10
+        creatorId:
+          type: integer
+          format: int64
+          example: 1
+        creatorName:
+          type: string
+          example: "爸爸"
+        createdTime:
+          type: string
+          format: date-time
+        updatedTime:
+          type: string
+          format: date-time
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentVO'
+
+    TodoItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: integer
+          description: 0-待办，1-进行中，2-已完成
+        priority:
+          type: integer
+        dueDate:
+          type: string
+          format: date-time
+        creatorId:
+          type: integer
+          format: int64
+        assigneeId:
+          type: integer
+          format: int64
+        createdTime:
+          type: string
+          format: date-time
+        updatedTime:
+          type: string
+          format: date-time
+        completedTime:
+          type: string
+          format: date-time
+
+    TodoItemVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: integer
+        priority:
+          type: integer
+        dueDate:
+          type: string
+          format: date-time
+        creatorId:
+          type: integer
+          format: int64
+        creatorName:
+          type: string
+        assigneeId:
+          type: integer
+          format: int64
+        assigneeName:
+          type: string
+        createdTime:
+          type: string
+          format: date-time
+        updatedTime:
+          type: string
+          format: date-time
+        completedTime:
+          type: string
+          format: date-time
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentVO'
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        targetType:
+          type: integer
+          description: 1-购置物品，2-待办事项
+        targetId:
+          type: integer
+          format: int64
+        content:
+          type: string
+        commenterId:
+          type: integer
+          format: int64
+        createdTime:
+          type: string
+          format: date-time
+        updatedTime:
+          type: string
+          format: date-time
+
+    CommentVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        content:
+          type: string
+        commenterId:
+          type: integer
+          format: int64
+        commenterName:
+          type: string
+        createdTime:
+          type: string
+          format: date-time
+
+    PurchaseRecordVO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        itemId:
+          type: integer
+          format: int64
+        itemName:
+          type: string
+        purchaserId:
+          type: integer
+          format: int64
+        purchaserName:
+          type: string
+        quantity:
+          type: integer
+        purchaseTime:
+          type: string
+          format: date-time
+        remark:
+          type: string
+
+    PurchaseStatisticsVO:
+      type: object
+      properties:
+        totalItems:
+          type: integer
+          format: int64
+        unpurchasedCount:
+          type: integer
+          format: int64
+        purchasedCount:
+          type: integer
+          format: int64
+        continuousCount:
+          type: integer
+          format: int64
+        highPriorityCount:
+          type: integer
+          format: int64
+        totalPurchaseRecords:
+          type: integer
+          format: int64
+        totalQuantity:
+          type: integer
+
+    TodoStatisticsVO:
+      type: object
+      properties:
+        totalTodos:
+          type: integer
+          format: int64
+        todoCount:
+          type: integer
+          format: int64
+        inProgressCount:
+          type: integer
+          format: int64
+        completedCount:
+          type: integer
+          format: int64
+        overdueCount:
+          type: integer
+          format: int64
+        highPriorityCount:
+          type: integer
+          format: int64
+        dueTodayCount:
+          type: integer
+          format: int64
+
+    MemberContributionVO:
+      type: object
+      properties:
+        memberId:
+          type: integer
+          format: int64
+        memberName:
+          type: string
+        createdPurchaseItems:
+          type: integer
+          format: int64
+        purchaseCount:
+          type: integer
+          format: int64
+        totalPurchaseQuantity:
+          type: integer
+        createdTodos:
+          type: integer
+          format: int64
+        assignedTodos:
+          type: integer
+          format: int64
+        completedTodos:
+          type: integer
+          format: int64
+        commentCount:
+          type: integer
+          format: int64
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        recipientId:
+          type: integer
+          format: int64
+        senderId:
+          type: integer
+          format: int64
+        type:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        targetType:
+          type: integer
+        targetId:
+          type: integer
+          format: int64
+        isRead:
+          type: integer
+        readTime:
+          type: string
+          format: date-time
+        extraData:
+          type: string
+        createdTime:
+          type: string
+          format: date-time
+
+    UserDevice:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        memberId:
+          type: integer
+          format: int64
+        deviceType:
+          type: string
+        deviceBrand:
+          type: string
+        deviceModel:
+          type: string
+        osVersion:
+          type: string
+        appVersion:
+          type: string
+        pushToken:
+          type: string
+        pushChannel:
+          type: string
+        isActive:
+          type: integer
+        lastActiveTime:
+          type: string
+          format: date-time
+        createdTime:
+          type: string
+          format: date-time
+
+    NotificationSetting:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        memberId:
+          type: integer
+          format: int64
+        todoCreatedEnabled:
+          type: boolean
+        todoAssignedEnabled:
+          type: boolean
+        todoCompletedEnabled:
+          type: boolean
+        todoCommentEnabled:
+          type: boolean
+        purchaseCreatedEnabled:
+          type: boolean
+        purchaseCommentEnabled:
+          type: boolean
+        purchaseBoughtEnabled:
+          type: boolean
+        todoDueSoonEnabled:
+          type: boolean
+        mentionEnabled:
+          type: boolean
+
+    UserPreference:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        memberId:
+          type: integer
+          format: int64
+        purchaseViewMode:
+          type: string
+        todoViewMode:
+          type: string
+
+    PagePurchaseItemVO:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseItemVO'
+        total:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int64
+        current:
+          type: integer
+          format: int64
+        pages:
+          type: integer
+          format: int64
+
+    PageTodoItemVO:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodoItemVO'
+        total:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int64
+        current:
+          type: integer
+          format: int64
+        pages:
+          type: integer
+          format: int64
+
+    # 请求模型
+    PurchaseItemRequest:
+      type: object
+      required:
+        - itemName
+        - isContinuous
+        - creatorId
+      properties:
+        itemName:
+          type: string
+          description: 物品名称
+          example: "婴儿奶粉"
+        category:
+          type: string
+          description: 物品分类（自定义文本）
+          example: "食品"
+        iconTag:
+          type: string
+          description: 图标标记（15个预定义值之一）
+          example: "喂养"
+          enum:
+            - 衣物
+            - 哺乳
+            - 清洁
+            - 卫生
+            - 睡眠
+            - 喂养
+            - 玩具
+            - 安全
+            - 出行
+            - 健康
+            - 护肤
+            - 节庆
+            - 家庭
+            - 自然
+            - 其他
+        purchaseReason:
+          type: string
+          description: 购买理由
+          example: "宝宝每天需要喝奶粉"
+        isContinuous:
+          type: integer
+          description: 是否持续购买（0-否，1-是）
+          example: 1
+        priority:
+          type: integer
+          description: 优先级
+          example: 10
+        creatorId:
+          type: integer
+          format: int64
+          description: 创建人ID
+          example: 1
+
+    TodoItemRequest:
+      type: object
+      required:
+        - title
+        - creatorId
+      properties:
+        title:
+          type: string
+          description: 待办标题
+          example: "带宝宝打疫苗"
+        description:
+          type: string
+          description: 待办描述
+          example: "本周五上午9点，社区医院"
+        status:
+          type: integer
+          description: 状态（0-待办，1-进行中，2-已完成）
+          example: 0
+        priority:
+          type: integer
+          description: 优先级
+          example: 10
+        dueDate:
+          type: string
+          format: date-time
+          description: 截止日期
+          example: "2024-12-15T09:00:00"
+        creatorId:
+          type: integer
+          format: int64
+          description: 创建人ID
+          example: 1
+        assigneeId:
+          type: integer
+          format: int64
+          description: 负责人ID
+          example: 2
+
+    CommentRequest:
+      type: object
+      required:
+        - targetType
+        - targetId
+        - content
+        - commenterId
+      properties:
+        targetType:
+          type: integer
+          description: 目标类型（1-购置物品，2-待办事项）
+          example: 1
+        targetId:
+          type: integer
+          format: int64
+          description: 目标ID
+          example: 1
+        content:
+          type: string
+          description: 评论内容
+          example: "这个很重要，尽快购买"
+        commenterId:
+          type: integer
+          format: int64
+          description: 评论人ID
+          example: 1
+
+    MarkPurchaseRequest:
+      type: object
+      required:
+        - itemId
+        - purchaserId
+        - quantity
+      properties:
+        itemId:
+          type: integer
+          format: int64
+          description: 物品ID
+          example: 1
+        purchaserId:
+          type: integer
+          format: int64
+          description: 购买人ID
+          example: 1
+        quantity:
+          type: integer
+          description: 购买数量
+          example: 2
+        remark:
+          type: string
+          description: 备注
+          example: "在超市购买"
+
+    DeviceRegisterRequest:
+      type: object
+      required:
+        - memberId
+        - deviceType
+        - pushToken
+        - pushChannel
+      properties:
+        memberId:
+          type: integer
+          format: int64
+          description: 成员ID
+          example: 1
+        deviceType:
+          type: string
+          description: 设备类型（ANDROID, IOS）
+          example: "ANDROID"
+        deviceBrand:
+          type: string
+          description: 设备品牌
+          example: "HUAWEI"
+        deviceModel:
+          type: string
+          description: 设备型号
+          example: "Mate 40 Pro"
+        osVersion:
+          type: string
+          description: 操作系统版本
+          example: "HarmonyOS 3.0"
+        appVersion:
+          type: string
+          description: 应用版本
+          example: "1.0.0"
+        pushToken:
+          type: string
+          description: 推送Token
+          example: "xxx"
+        pushChannel:
+          type: string
+          description: 推送通道（HMS, MIPUSH, OPUSH, VPUSH, FLYME, FCM）
+          example: "HMS"
+          enum:
+            - HMS
+            - MIPUSH
+            - OPUSH
+            - VPUSH
+            - FLYME
+            - FCM
+
+    NotificationSettingRequest:
+      type: object
+      properties:
+        todoCreatedEnabled:
+          type: boolean
+          example: true
+        todoAssignedEnabled:
+          type: boolean
+          example: true
+        todoCompletedEnabled:
+          type: boolean
+          example: true
+        todoCommentEnabled:
+          type: boolean
+          example: true
+        purchaseCreatedEnabled:
+          type: boolean
+          example: true
+        purchaseCommentEnabled:
+          type: boolean
+          example: true
+        purchaseBoughtEnabled:
+          type: boolean
+          example: true
+        todoDueSoonEnabled:
+          type: boolean
+          example: true
+        mentionEnabled:
+          type: boolean
+          example: true
+
+    UserPreferenceRequest:
+      type: object
+      properties:
+        purchaseViewMode:
+          type: string
+          description: 购置物品视图模式（list-列表，card-卡片）
+          example: "list"
+        todoViewMode:
+          type: string
+          description: 待办事项视图模式（list-列表，card-卡片）
+          example: "card"
+
